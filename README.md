@@ -818,14 +818,6 @@ The state bucket has versioning on, so the simple <code>aws s3 rb --force</code>
 
 <p>The state bucket costs almost nothing, so you may also keep it for your next Terraform project.</p>
 
-<h3>15.4 Other tidying</h3>
-
-<ul>
-  <li>If you created the GitHub OIDC role and no longer need it, delete the role and the identity provider in IAM.</li>
-  <li>If you created an access key just for this project, delete it in IAM, then Users, then Security credentials.</li>
-  <li>Check <b>Billing and Cost Management</b> the next day to confirm charges are zero or tiny.</li>
-</ul>
-
 <h2 id="troubleshooting">Troubleshooting</h2>
 
 <table>
