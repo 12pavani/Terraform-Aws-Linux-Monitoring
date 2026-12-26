@@ -1,3 +1,6 @@
+# AWS access keys (sensitive - never publish)
+terraform-learner_accessKeys.csv
+
 # Terraform working files
 .terraform/
 *.tfstate
@@ -10,9 +13,6 @@ crash.log
 terraform.tfvars
 *.auto.tfvars
 backend.hcl
-
-# Local workaround for accounts without S3 (Step 3, Option B)
-backend.tf.disabled
 
 # macOS
 .DS_Store
