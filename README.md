@@ -449,10 +449,8 @@ cd YOUR_REPO</code></pre>
 <h2 id="step-3">Step 3: Set up Terraform state storage</h2>
 
 <p>
-Terraform keeps track of what it has created in a <b>state file</b>. You can store it in an S3 bucket (recommended, with versioning and encryption) or locally on your computer. Try Option A first. If your AWS account blocks S3 bucket creation, use Option B.
+Terraform keeps track of what it has created in a <b>state file</b>. We store it in an S3 bucket with versioning and encryption.
 </p>
-
-<h3>Option A: Remote state in S3 (recommended)</h3>
 
 <p>
 The helper script creates an S3 bucket with versioning (so you can recover old state), encryption, and public access blocked.
@@ -474,74 +472,15 @@ Next: copy backend.hcl.example to backend.hcl and set bucket = "yourname-tfstate
 <ul>
   <li>If you see <code>Permission denied</code>, run it as <code>bash bootstrap/create_state_bucket.sh yourname-tfstate-12345 ap-south-1</code>.</li>
   <li>If you see <code>BucketAlreadyExists</code>, the name is taken. Choose another.</li>
-  <li>If you see <code>AccessDenied ... explicit deny in a service control policy</code>, your account is blocked from creating S3 buckets by an AWS Organizations policy (common on free-plan or sandbox accounts). This cannot be fixed with IAM permissions. Use Option B below.</li>
+  <li>If you see <code>AccessDenied ... explicit deny in a service control policy</code>, your account is blocked from creating S3 buckets by an AWS Organizations policy (common on free-plan or sandbox accounts). This cannot be fixed with IAM permissions.</li>
   <li>On Windows, run this from Git Bash or WSL, not from PowerShell.</li>
 </ul>
-
-<h3>Option B: Local state (no S3 needed)</h3>
-
-<p>
-Use this if Option A fails with the SCP error. State is stored in <code>terraform.tfstate</code> in the project folder. It works fine for learning and solo projects, but has no locking and no sharing with teammates.
-</p>
-
-<p><b>Steps:</b></p>
-
-<ol>
-  <li><b>Do not</b> run <code>create_state_bucket.sh</code> and do <b>not</b> create <code>backend.hcl</code>.</li>
-  <li>Disable the S3 backend by renaming <code>backend.tf</code>. Terraform ignores files that do not end in <code>.tf</code>:
-    <pre><code>mv backend.tf backend.tf.disabled</code></pre>
-  </li>
-  <li>Initialize Terraform with <b>no</b> backend config:
-    <pre><code>terraform init</code></pre>
-    If you already ran <code>terraform init</code> earlier with S3 configured, use this instead:
-    <pre><code>terraform init -reconfigure</code></pre>
-  </li>
-  <li>Wherever a later step says <code>terraform init -backend-config=backend.hcl</code>, use plain <code>terraform init</code> instead.</li>
-  <li>Keep state out of git by adding this to <code>.gitignore</code>:
-    <pre><code>*.tfstate
-*.tfstate.*
-.terraform/
-backend.hcl</code></pre>
-  </li>
-  <li>Continue with the remaining steps (<code>terraform plan</code>, <code>terraform apply</code>) as written. Your state will be saved in <code>terraform.tfstate</code>.</li>
-</ol>
-
-<p>
-<b>Important:</b> if you delete <code>terraform.tfstate</code>, Terraform forgets what it created. Back it up before experimenting.
-</p>
-
-<p>
-<b>Note:</b> if <code>terraform apply</code> later fails with another "explicit deny in a service control policy" error, that AWS service is blocked on your account too. The fix is a standalone AWS account, not a code change.
-</p>
-
-<h3>Moving to S3 later</h3>
-
-<p>Once you have an AWS account that allows S3:</p>
-
-<ol>
-  <li>Create the bucket with Option A.</li>
-  <li>Copy <code>backend.hcl.example</code> to <code>backend.hcl</code> and set <code>bucket = "yourname-tfstate-12345"</code>.</li>
-  <li>Restore the backend file:
-    <pre><code>mv backend.tf.disabled backend.tf</code></pre>
-  </li>
-  <li>Migrate your existing local state into the bucket:
-    <pre><code>terraform init -backend-config=backend.hcl -migrate-state</code></pre>
-  </li>
-</ol>
 
 <h2 id="step-4">Step 4: Create your settings files</h2>
 
 <p>Two files hold your personal values. Both are ignored by Git, so they are never published (4.3 sets that up).</p>
 
-<p><b>Which files do I need?</b></p>
-<ul>
-  <li><b>Remote state in S3 (Step 3, Option A):</b> do 4.1, 4.2 and 4.3.</li>
-  <li><b>Local state (Step 3, Option B):</b> skip 4.1 and do 4.2 and 4.3.</li>
-</ul>
-
 <h3>4.1 backend.hcl (where the state is stored)</h3>
-
-<p><b>Only for Option A (S3).</b> If you used Option B (local state), skip to 4.2.</p>
 
 <ol>
   <li>Copy the example file:
@@ -558,8 +497,6 @@ use_lockfile = true</code></pre>
 </ol>
 
 <h3>4.2 terraform.tfvars (what to build)</h3>
-
-<p><b>Required for both options.</b></p>
 
 <ol>
   <li>Copy the example file:
@@ -579,7 +516,7 @@ cpu_alarm_threshold = 70</code></pre>
 <ul>
   <li>After <code>terraform apply</code>, AWS emails <code>alert_email</code> a subscription confirmation. Click <b>Confirm subscription</b> or no alarm emails will arrive.</li>
   <li>If <code>apply</code> fails with an instance type error, change <code>instance_type</code> to <code>t2.micro</code> or another type marked "Free tier eligible" in the EC2 console for your region.</li>
-  <li>Using local state? Later steps that say <code>terraform init -backend-config=backend.hcl</code> should be plain <code>terraform init</code>.</li>
+  <li>Using S3 state? Later steps that say <code>terraform init -backend-config=backend.hcl</code> should use that command.</li>
 </ul>
 
 <h3 id="step-4-3">4.3 Commit to Git safely (.gitignore)</h3>
